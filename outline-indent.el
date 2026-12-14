@@ -327,6 +327,7 @@ enabled.")
                         tab-width))
    (cons 'yaml-mode '(yaml-indent-offset
                       tab-width))
+   (cons 'emacs-lisp-mode 'lisp-body-indent)
    (cons 'web-mode '(web-mode-markup-indent-offset
                      web-mode-code-indent-offset
                      web-mode-sql-indent-offset
