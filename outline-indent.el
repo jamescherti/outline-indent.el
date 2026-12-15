@@ -973,7 +973,8 @@ visual region spanning from the heading start to the end of the block."
   ;; returns successfully but fails to advance (e.g., at
   ;; the last heading in some modes).
   (let ((outline-indent-minor-mode nil)
-        (kirigami-enhance-outline t))
+        (kirigami-enhance-outline t)
+        (kirigami-enhance-outline-close-all t))
     (kirigami-close-folds)))
 
 ;;;###autoload
