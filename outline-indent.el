@@ -157,6 +157,8 @@ When ADVISE is set to t, advise the `outline' functions."
       ;; functions will work exactly as before and will only exhibit
       ;; different behavior when `outline-indent-minor-mode' is active.
       (progn
+        (advice-add 'outline-show-heading :around
+                    #'outline-indent--advice-outline-show-heading)
         (advice-add 'outline-show-entry :around
                     #'outline-indent--advice-outline-show-entry)
         (advice-add 'outline-promote :around
@@ -184,6 +186,8 @@ When ADVISE is set to t, advise the `outline' functions."
         (advice-add 'outline-end-of-subtree :after
                     #'outline-indent--advice-end-of-subtree-eob-fix))
     ;; Disable
+    (advice-remove 'outline-show-heading
+                   #'outline-indent--advice-outline-show-heading)
     (advice-remove 'outline-show-entry
                    #'outline-indent--advice-outline-show-entry)
     (advice-remove 'outline-promote
@@ -746,6 +750,32 @@ ORIG-FUN is the original function being advised, and ARGS are its arguments."
               (outline-indent--move-same-level orig-fun (car args)))
           (move-to-column column)))
     ;; Apply the original function without modification
+    (apply orig-fun args)))
+
+(defun outline-indent--advice-outline-show-heading (orig-fun &rest args)
+  "Unflag the heading region when `outline-indent-minor-mode' is active.
+Otherwise, call ORIG-FUN with ARGS.
+ORIG-FUN is the original function, and ARGS are its arguments."
+  ;; Fix a bug where closing all folds in outline closes folds that have no
+  ;; indented content. For example, in a Python function ending with `return
+  ;; "value"` and 2 trailing spaces, outline treats the blank line after it as
+  ;; indented fold content.
+  (if (bound-and-true-p outline-indent-minor-mode)
+      (let ((start-pos (save-excursion
+                         (if (bobp)
+                             (point)
+                           (forward-char -1)
+                           (when outline-blank-line
+                             (while (and (not (bobp))
+                                         (save-excursion
+                                           (beginning-of-line)
+                                           (looking-at-p "[ \t]*$")))
+                               (forward-line -1)
+                               (end-of-line)))
+                           (point)))))
+        (outline-flag-region start-pos
+                             (progn (outline-end-of-heading) (point))
+                             nil))
     (apply orig-fun args)))
 
 (defun outline-indent--advice-outline-show-entry (orig-fun &rest args)
