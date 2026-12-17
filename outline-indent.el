@@ -753,7 +753,13 @@ ORIG-FUN is the original function being advised, and ARGS are its arguments."
     (apply orig-fun args)))
 
 (defun outline-indent--advice-outline-show-heading (orig-fun &rest args)
-  "Unflag the heading region when `outline-indent-minor-mode' is active.
+  "Advice for `outline-show-heading'.
+When `outline-indent-minor-mode' is active, unflag the heading at point.
+When `outline-blank-line' is non-nil, also unflag preceding blank lines,
+up to the end of the previous non-blank line.
+Unlike the built-in `outline-show-heading', which unflags at most one blank
+line preceding the heading, this skips every blank line of the run, because
+indentation-based folding can fold blank runs as part of the previous entry.
 Otherwise, call ORIG-FUN with ARGS.
 ORIG-FUN is the original function, and ARGS are its arguments."
   ;; Fix a bug where closing all folds in outline closes folds that have no
@@ -762,6 +768,16 @@ ORIG-FUN is the original function, and ARGS are its arguments."
   ;; indented fold content.
   (if (bound-and-true-p outline-indent-minor-mode)
       (let ((start-pos (save-excursion
+                         ;; Anchor the blank-line search at the beginning of the
+                         ;; heading line, not at the current point:
+                         ;; `outline-show-heading' can be invoked with point in
+                         ;; the middle of a heading (e.g., interactively), and
+                         ;; anchoring at point would then unflag only the part
+                         ;; of the heading after point, leaving the folded blank
+                         ;; lines before the heading hidden. Anchoring at bol
+                         ;; also guarantees that START is never greater than END
+                         ;; passed to `outline-flag-region'.
+                         (goto-char (outline-indent--pos-bol))
                          (if (bobp)
                              (point)
                            (forward-char -1)
